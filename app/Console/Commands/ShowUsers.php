@@ -9,11 +9,11 @@ class ShowUsers extends Command
 {
     protected $signature = 'users:show';
 
-    protected $description = 'Display users and their profile, posts, and roles';
+    protected $description = 'Display users and their posts and roles';
 
     public function handle(): int
     {
-        $users = User::with(['profile', 'posts', 'roles'])
+        $users = User::with(['posts', 'roles'])
             ->orderBy('id')
             ->get();
 
@@ -26,12 +26,11 @@ class ShowUsers extends Command
         $rows = $users->map(fn (User $user) => [
             $user->name,
             $user->email,
-            $user->profile?->bio ?? 'None',
             $user->posts->pluck('title')->implode(', ') ?: 'None',
             $user->roles->pluck('name')->implode(', ') ?: 'None',
         ]);
 
-        $this->table(['Name', 'Email', 'Profile bio', 'Posts', 'Roles'], $rows);
+        $this->table(['Name', 'Email', 'Posts', 'Roles'], $rows);
 
         return self::SUCCESS;
     }

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ManyToManyRole;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -56,7 +57,9 @@ class AuthController extends Controller
 
             $request->session()->regenerate();
 
-            return redirect()->intended(route('users.index'));
+            $destination = Auth::user()->isAdmin() ? 'admin.dashboard' : 'users.index';
+
+            return redirect()->intended(route($destination));
         }
 
         foreach ($keys as $key) {
@@ -99,6 +102,8 @@ class AuthController extends Controller
             'email' => $validated['email'],
             'password' => Hash::make($validated['password']),
         ]);
+        $standardRole = ManyToManyRole::firstOrCreate(['name' => 'Standard User']);
+        $user->roles()->syncWithoutDetaching([$standardRole->id]);
 
         Auth::login($user);
         $request->session()->regenerate();

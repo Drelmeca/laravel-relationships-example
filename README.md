@@ -1,15 +1,14 @@
-# Laravel model relationships example
+# Laravel records API with React Native frontend
 
-This runnable Laravel application demonstrates:
+This runnable Laravel application provides:
 
-- One-to-one: `User` has one `OneToOneProfile`
-- One-to-many: `User` has many `OneToManyPost`s
-- Many-to-many: `User`s have many `ManyToManyRole`s
+- Users can create posts and have role-based access.
+- Sanctum bearer-token authentication for a React Native client.
+- Standard users can manage their own records; Admins can manage all records.
+- Record search and validated image uploads.
 
-The foreign key for the one-to-one relationship is `profiles.user_id`, which
-is unique to limit each user to one profile. The one-to-many relationship uses
-`posts.user_id`. The many-to-many relationship uses the `role_user` pivot
-table, with one row per user/role pairing.
+Posts belong to users through `posts.user_id`. User roles are assigned through
+the `role_user` pivot table.
 
 ## Run the application
 
@@ -27,14 +26,39 @@ Start the development server:
 php artisan serve
 ```
 
-Open `http://127.0.0.1:8000/register` to create an account. Registration
-requires a password with at least 7 characters, including uppercase and
-lowercase letters, a number, and a symbol. After registering, the app signs
-you in and takes you to the protected users page. Existing accounts can sign
-in at `/login`; three failed login attempts trigger a one-minute cooldown.
-Refreshing after a successful form submission will not submit it again.
+Open `http://127.0.0.1:8000/register` to create a standard user. Standard users
+are limited to their own account page at `/users`, where they can create posts
+for their own account. The seeded `Rlx@test.com`
+account has the Admin role and uses `/admin` for the dashboard overview and
+`/admin/users` to view all accounts. Set `ADMIN_PASSWORD` in `.env` before
+seeding a fresh database to configure the seeded administrator's password. The
+mobile app uses the JSON API under `/api`.
 
-To display the same records in the terminal, run:
+To create an administrator, set `ADMIN_NAME`, `ADMIN_EMAIL`, and a strong
+`ADMIN_PASSWORD` in `.env`, then run `php artisan db:seed`. Public registration
+always assigns the Standard User role and cannot grant Admin.
+
+## Run the React Native app
+
+Install the mobile dependencies and start Expo:
+
+```sh
+cd mobile
+cp .env.example .env
+npm install
+npx expo start
+```
+
+The Expo app uses `EXPO_PUBLIC_API_URL` to call the Laravel API. The example
+uses `http://localhost:8000/api`; use `http://10.0.2.2:8000/api` for the Android
+emulator, or your computer's LAN IP for a physical device.
+
+The API provides `POST /api/register`, `POST /api/login`, and authenticated
+CRUD endpoints at `/api/records`. Include the returned token as a Bearer token.
+Search with `/api/records?search=...`; uploads accept JPG, PNG, or WebP images
+up to 5 MB.
+
+To display the sample relationship records in the terminal, run:
 
 ```sh
 php artisan users:show
@@ -48,9 +72,8 @@ sample records.
 ## Example usage
 
 ```php
-$user = User::with(['profile', 'posts', 'roles'])->findOrFail(1);
+$user = User::with(['posts', 'roles'])->findOrFail(1);
 
-$profile = $user->profile; // OneToOneProfile|null
 $posts = $user->posts;     // Collection<OneToManyPost>
 $roles = $user->roles;     // Collection<ManyToManyRole>
 

@@ -5,25 +5,17 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Laravel\Sanctum\HasApiTokens;
 
-/**
- * A user owns one profile,then pwedi pud siya mo write ug many posts, and can have many roles.
- */
+/** Users can write posts and have multiple roles. */
 class User extends Authenticatable
 {
-    use HasFactory;
+    use HasApiTokens, HasFactory;
 
     protected $fillable = ['name', 'email', 'password'];
 
     protected $hidden = ['password', 'remember_token'];
-
-    /** One-to-one: the related profile stores this user's unique user_id. */
-    public function profile(): HasOne
-    {
-        return $this->hasOne(OneToOneProfile::class);
-    }
 
     /** One-to-many: each post stores this user's user_id. */
     public function posts(): HasMany
@@ -36,5 +28,10 @@ class User extends Authenticatable
     {
         return $this->belongsToMany(ManyToManyRole::class, 'role_user', 'user_id', 'role_id')
             ->withTimestamps();
+    }
+
+    public function isAdmin(): bool
+    {
+        return $this->roles()->where('name', 'Admin')->exists();
     }
 }
