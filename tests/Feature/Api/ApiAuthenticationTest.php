@@ -109,6 +109,8 @@ class ApiAuthenticationTest extends TestCase
             ->getJson('/api/users')
             ->assertForbidden();
 
+        $this->app['auth']->forgetGuards();
+
         $this->withToken($admin->createToken('test-token')->plainTextToken)
             ->getJson('/api/users')
             ->assertOk()

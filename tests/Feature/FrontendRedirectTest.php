@@ -2,19 +2,24 @@
 
 namespace Tests\Feature;
 
-use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Foundation\Testing\WithFaker;
 use Tests\TestCase;
 
 class FrontendRedirectTest extends TestCase
 {
-    /**
-     * A basic feature test example.
-     */
-    public function test_example(): void
+    public function test_guest_can_view_the_react_native_welcome_page(): void
+    {
+        $response = $this->get('/welcome');
+
+        $response->assertOk();
+        $response->assertSee('id="react-native-app"', false);
+        $response->assertSee('data-login-url="'.route('login').'"', false);
+        $response->assertSee('data-register-url="'.route('register').'"', false);
+    }
+
+    public function test_guest_is_redirected_to_the_login_route(): void
     {
         $response = $this->get('/');
 
-        $response->assertStatus(200);
+        $response->assertRedirect(route('login'));
     }
 }
