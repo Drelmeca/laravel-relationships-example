@@ -13,13 +13,18 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import Constants from 'expo-constants';
 import { StatusBar } from 'expo-status-bar';
 import * as ImagePicker from 'expo-image-picker';
 import * as SecureStore from 'expo-secure-store';
 
-const API_BASE_URL = (
-  process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8000/api'
-).replace(/\/+$/, '');
+const expoHost = Constants.expoConfig?.hostUri?.split(':')[0];
+const developmentHost =
+  Platform.OS === 'android' && (!expoHost || expoHost === 'localhost')
+    ? '10.0.2.2'
+    : expoHost || 'localhost';
+const developmentApiUrl = __DEV__ ? `http://${developmentHost}:8000/api` : '';
+const API_BASE_URL = (process.env.EXPO_PUBLIC_API_URL || developmentApiUrl).replace(/\/+$/, '');
 const TOKEN_KEY = 'records-api-token';
 
 function messageFromPayload(payload) {
@@ -29,6 +34,10 @@ function messageFromPayload(payload) {
 }
 
 async function apiRequest(path, { method = 'GET', token, body } = {}) {
+  if (!API_BASE_URL) {
+    throw new Error('Set EXPO_PUBLIC_API_URL to your Laravel API URL before building the mobile app.');
+  }
+
   const headers = { Accept: 'application/json' };
   const isFormData = typeof FormData !== 'undefined' && body instanceof FormData;
 
