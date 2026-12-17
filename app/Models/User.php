@@ -8,7 +8,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Laravel\Sanctum\HasApiTokens;
 
-/** Users can write posts and have multiple roles. */
+
+
 class User extends Authenticatable
 {
     use HasApiTokens, HasFactory;
@@ -17,7 +18,12 @@ class User extends Authenticatable
 
     protected $hidden = ['password', 'remember_token'];
 
-    /** One-to-many: each post stores this user's user_id. */
+    protected $casts = [
+        'email_verified_at' => 'datetime',
+        'password' => 'hashed',
+    ];
+
+    
     public function posts(): HasMany
     {
         return $this->hasMany(OneToManyPost::class);
@@ -30,8 +36,19 @@ class User extends Authenticatable
             ->withTimestamps();
     }
 
+   
+    public function hasRole(string $role): bool
+    {
+        return $this->roles()->where('name', $role)->exists();
+    }
+
     public function isAdmin(): bool
     {
-        return $this->roles()->where('name', 'Admin')->exists();
+        return $this->hasRole('Admin');
+    }
+
+    public function isGuest(): bool
+    {
+        return $this->hasRole('Guest');
     }
 }
